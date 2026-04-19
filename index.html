@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MERN Stack Project - Task Manager</title>
+    <!-- Tailwind CSS (For styling) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome (For Icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body { background-color: #f3f4f6; font-family: sans-serif; }
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- NAVBAR -->
+    <nav class="bg-indigo-600 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <i class="fas fa-cube text-xl"></i>
+                <h1 class="font-bold text-xl">MERN Tasks</h1>
+            </div>
+            <div id="nav-auth-section" class="hidden items-center gap-4">
+                <span id="user-display" class="text-sm hidden sm:block"></span>
+                <button onclick="logout()" class="bg-indigo-700 hover:bg-indigo-800 px-3 py-1 rounded text-sm transition">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-grow container mx-auto px-4 py-8 relative">
+
+        <!-- LOGIN VIEW -->
+        <section id="view-login" class="max-w-md mx-auto bg-white p-8 rounded-xl shadow-md fade-in">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">Login</h2>
+            <div id="login-error" class="bg-red-100 text-red-700 p-3 rounded mb-4 text-sm hidden"></div>
+            <form onsubmit="handleLogin(event)">
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Email</label>
+                    <input type="email" id="login-email" class="w-full border p-2 rounded focus:ring-2 focus:ring-indigo-500 outline-none" required>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Password</label>
+                    <input type="password" id="login-password" class="w-full border p-2 rounded focus:ring-2 focus:ring-indigo-500 outline-none" required>
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700 transition">Login</button>
+            </form>
+            <p class="mt-4 text-center text-sm text-gray-600">
+                No account? <a href="#" onclick="switchView('register')" class="text-indigo-600 hover:underline">Register</a>
+            </p>
+        </section>
+
+        <!-- REGISTER VIEW -->
+        <section id="view-register" class="max-w-md mx-auto bg-white p-8 rounded-xl shadow-md fade-in hidden">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">Register</h2>
+            <div id="register-error" class="bg-red-100 text-red-700 p-3 rounded mb-4 text-sm hidden"></div>
+            <form onsubmit="handleRegister(event)">
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Name</label>
+                    <input type="text" id="reg-name" class="w-full border p-2 rounded focus:ring-2 focus:ring-indigo-500 outline-none" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Email</label>
+                    <input type="email" id="reg-email" class="w-full border p-2 rounded focus:ring-2 focus:ring-indigo-500 outline-none" required>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Password</label>
+                    <input type="password" id="reg-password" class="w-full border p-2 rounded focus:ring-2 focus:ring-indigo-500 outline-none" required>
+                </div>
+                <button type="submit" class="w-full bg-green-600 text-white py-2 rounded hover:bg-green-700 transition">Sign Up</button>
+            </form>
+            <p class="mt-4 text-center text-sm text-gray-600">
+                Have an account? <a href="#" onclick="switchView('login')" class="text-indigo-600 hover:underline">Login</a>
+            </p>
+        </section>
+
+        <!-- DASHBOARD VIEW -->
+        <section id="view-dashboard" class="hidden fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">My Tasks</h2>
+                <button onclick="openModal()" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700 shadow">
+                    <i class="fas fa-plus mr-2"></i> Add Task
+                </button>
+            </div>
+
+            <!-- Stats / Filter Area -->
+            <div class="bg-white p-4 rounded shadow mb-6 flex gap-4">
+                <div class="bg-blue-50 px-4 py-2 rounded text-blue-800 font-bold">Total: <span id="count-total">0</span></div>
+                <div class="bg-green-50 px-4 py-2 rounded text-green-800 font-bold">Completed: <span id="count-completed">0</span></div>
+                <div class="bg-yellow-50 px-4 py-2 rounded text-yellow-800 font-bold">Pending: <span id="count-pending">0</span></div>
+            </div>
+
+            <!-- Task Grid -->
+            <div id="task-list" class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <!-- Tasks injected here by JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ADD TASK MODAL -->
+    <div id="modal-add" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md shadow-xl fade-in">
+            <h3 class="text-xl font-bold mb-4">Create New Task</h3>
+            <form onsubmit="handleCreateTask(event)">
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Task Title</label>
+                    <input type="text" id="task-title" class="w-full border p-2 rounded focus:ring-2 focus:ring-indigo-500 outline-none" required>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Description</label>
+                    <textarea id="task-desc" class="w-full border p-2 rounded focus:ring-2 focus:ring-indigo-500 outline-none" rows="3"></textarea>
+                </div>
+                <div class="flex justify-end gap-3">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // ==========================================
+        // SIMULATED BACKEND (Node/Express + MongoDB)
+        // ==========================================
+        // 
+        // STUDENT NOTE: In your actual MERN project, the logic below should be moved to:
+        // 1. Database: MongoDB (using Mongoose schemas)
+        // 2. Server: Node.js/Express (Routes in routes/taskRoutes.js and routes/authRoutes.js)
+        // 3. API Calls: Replace 'mockApi' calls with axios/fetch to your localhost:5000 endpoints.
+        
+        const DB = {
+            getUsers: () => JSON.parse(localStorage.getItem('mern_users')) || [],
+            saveUsers: (data) => localStorage.setItem('mern_users', JSON.stringify(data)),
+            getTasks: () => JSON.parse(localStorage.getItem('mern_tasks')) || [],
+            saveTasks: (data) => localStorage.setItem('mern_tasks', JSON.stringify(data)),
+        };
+
+        // Seed Initial Data
+        if (DB.getUsers().length === 0) {
+            DB.saveUsers([{ id: 1, name: "Admin", email: "admin@test.com", password: "123" }]);
+        }
+
+        const mockApi = {
+            // --- AUTH ROUTES (In Real App: server.js POST /api/login) ---
+            login: async (email, pass) => {
+                const users = DB.getUsers();
+                const user = users.find(u => u.email === email && u.password === pass);
+                if (!user) throw new Error("Invalid credentials");
+                return { token: "jwt_token_here", user: { id: user.id, name: user.name, email: user.email } };
+            },
+            register: async (name, email, pass) => {
+                const users = DB.getUsers();
+                if (users.find(u => u.email === email)) throw new Error("Email already exists");
+                const newUser = { id: Date.now(), name, email, password: pass };
+                users.push(newUser);
+                DB.saveUsers(users);
+                return newUser;
+            },
+            // --- TASK ROUTES (In Real App: server.js GET/POST/DELETE /api/tasks) ---
+            getTasks: (userId) => {
+                const tasks = DB.getTasks();
+                return tasks.filter(t => t.userId === userId);
+            },
+            createTask: (userId, title, desc) => {
+                const tasks = DB.getTasks();
+                const newTask = {
+                    id: Date.now(),
+                    userId,
+                    title,
+                    description: desc,
+                    status: 'pending',
+                    createdAt: new Date().toLocaleDateString()
+                };
+                tasks.push(newTask);
+                DB.saveTasks(tasks);
+                return newTask;
+            },
+            deleteTask: (taskId) => {
+                let tasks = DB.getTasks();
+                tasks = tasks.filter(t => t.id !== taskId);
+                DB.saveTasks(tasks);
+            },
+            toggleTask: (taskId) => {
+                const tasks = DB.getTasks();
+                const task = tasks.find(t => t.id === taskId);
+                if (task) {
+                    task.status = task.status === 'pending' ? 'completed' : 'pending';
+                    DB.saveTasks(tasks);
+                }
+            }
+        };
+
+        // ==========================================
+        // FRONTEND LOGIC
+        // ==========================================
+
+        let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            if (currentUser) {
+                initDashboard();
+            } else {
+                switchView('login');
+            }
+        });
+
+        // View Switching
+        function switchView(viewName) {
+            document.querySelectorAll('main > section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+            
+            // Update Nav
+            const navAuth = document.getElementById('nav-auth-section');
+            if (currentUser) {
+                navAuth.classList.remove('hidden');
+                navAuth.classList.add('flex');
+                document.getElementById('user-display').textContent = `Hello, ${currentUser.name}`;
+            } else {
+                navAuth.classList.add('hidden');
+                navAuth.classList.remove('flex');
+            }
+        }
+
+        // Authentication Handlers
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const pass = document.getElementById('login-password').value;
+            const errDiv = document.getElementById('login-error');
+            
+            try {
+                const response = await mockApi.login(email, pass);
+                currentUser = response.user;
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                initDashboard();
+            } catch (err) {
+                errDiv.textContent = err.message;
+                errDiv.classList.remove('hidden');
+            }
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value;
+            const email = document.getElementById('reg-email').value;
+            const pass = document.getElementById('reg-password').value;
+            const errDiv = document.getElementById('register-error');
+
+            try {
+                await mockApi.register(name, email, pass);
+                alert('Registration successful! Please login.');
+                switchView('login');
+            } catch (err) {
+                errDiv.textContent = err.message;
+                errDiv.classList.remove('hidden');
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            switchView('login');
+        }
+
+        // Dashboard Logic
+        function initDashboard() {
+            switchView('dashboard');
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const tasks = mockApi.getTasks(currentUser.id);
+            const listEl = document.getElementById('task-list');
+            listEl.innerHTML = '';
+
+            // Update Counts
+            document.getElementById('count-total').textContent = tasks.length;
+            document.getElementById('count-completed').textContent = tasks.filter(t => t.status === 'completed').length;
+            document.getElementById('count-pending').textContent = tasks.filter(t => t.status === 'pending').length;
+
+            if (tasks.length === 0) {
+                listEl.innerHTML = `<div class="col-span-full text-center py-10 text-gray-500">No tasks found. Add one!</div>`;
+                return;
+            }
+
+            tasks.forEach(task => {
+                const isDone = task.status === 'completed';
+                const card = document.createElement('div');
+                card.className = `bg-white p-5 rounded shadow border-l-4 fade-in ${isDone ? 'border-green-500 opacity-75' : 'border-indigo-500'}`;
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="font-bold text-lg ${isDone ? 'line-through text-gray-500' : 'text-gray-800'}">${task.title}</h3>
+                        <span class="text-xs px-2 py-1 rounded-full ${isDone ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">${task.status}</span>
+                    </div>
+                    <p class="text-gray-600 text-sm mb-4">${task.description}</p>
+                    <div class="flex justify-between items-center border-t pt-3">
+                        <small class="text-gray-400">${task.createdAt}</small>
+                        <div class="space-x-2">
+                            <button onclick="toggleTask(${task.id})" class="text-gray-400 hover:text-green-600" title="Complete"><i class="fas fa-check-circle"></i></button>
+                            <button onclick="deleteTask(${task.id})" class="text-gray-400 hover:text-red-600" title="Delete"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+        }
+
+        // Task Actions
+        function handleCreateTask(e) {
+            e.preventDefault();
+            const title = document.getElementById('task-title').value;
+            const desc = document.getElementById('task-desc').value;
+            
+            mockApi.createTask(currentUser.id, title, desc);
+            document.getElementById('task-title').value = '';
+            document.getElementById('task-desc').value = '';
+            closeModal();
+            renderTasks();
+        }
+
+        function toggleTask(id) {
+            mockApi.toggleTask(id);
+            renderTasks();
+        }
+
+        function deleteTask(id) {
+            if(confirm('Delete this task?')) {
+                mockApi.deleteTask(id);
+                renderTasks();
+            }
+        }
+
+        // Modal Controls
+        function openModal() { document.getElementById('modal-add').classList.remove('hidden'); }
+        function closeModal() { document.getElementById('modal-add').classList.add('hidden'); }
+
+    </script>
+</body>
+</html>
